@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Midnight Sky • 2027 | Akshaya & Anand</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Dancing+Script:wght@600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #050816;
+      --bg-indigo: #0c1230;
+      --gold: #f5d08a;
+      --gold-bright: #ffe6b3;
+      --rose: #ff7aa2;
+      --rose-glow: rgba(255, 122, 162, 0.55);
+      --glass: rgba(15, 22, 52, 0.62);
+      --glass-border: rgba(245, 208, 138, 0.28);
+      --text-soft: #f7ece4;
+      --text-muted: #c9bfd4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #161d46 0%, #090d24 55%, #040611 100%);
+      color: var(--text-soft);
+      font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Fullscreen 3D Canvas Stage (Stars, Fireworks, Warp Tunnel, Lanterns, Constellation) */
+    #skyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Vignette & Atmosphere */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle at center, transparent 48%, rgba(2, 4, 14, 0.68) 100%);
+    }
+
+    /* Top Cinema HUD */
+    .hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: rgba(10, 14, 34, 0.62);
+      border: 1px solid var(--glass-border);
+      color: var(--gold-bright);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .hud-pill:hover {
+      border-color: var(--gold);
+      background: rgba(245, 208, 138, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .hud-pill.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .scene-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(10, 14, 34, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+    }
+
+    .scene-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+      border: none;
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+
+    .scene-dot.active {
+      width: 22px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), var(--rose));
+      box-shadow: 0 0 10px rgba(245, 208, 138, 0.7);
+    }
+
+    .scene-dot:disabled {
+      cursor: default;
+      opacity: 0.4;
+    }
+
+    /* Scene Layer System */
+    .scene {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 72px 20px 32px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.9s;
+      text-align: center;
+    }
+
+    .scene.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Shared Buttons & Typography */
+    .cinema-eyebrow {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+      opacity: 0.92;
+    }
+
+    .cinema-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(1.85rem, 5.2vw, 3.35rem);
+      font-weight: 600;
+      line-height: 1.15;
+      background: linear-gradient(180deg, #fff5dc 0%, #f5d08a 55%, #e59ba8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 6px 32px rgba(245, 208, 138, 0.25);
+    }
+
+    .script-sub {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.35rem, 3.8vw, 2rem);
+      color: #ffdbe6;
+      margin-top: 8px;
+      text-shadow: 0 0 18px rgba(255, 122, 162, 0.45);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f5d08a 0%, #e5989b 60%, #ff7aa2 100%);
+      color: #190d22;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 28px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      box-shadow: 0 10px 30px rgba(245, 208, 138, 0.28), 0 0 24px rgba(255, 122, 162, 0.25);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 36px rgba(245, 208, 138, 0.42), 0 0 32px rgba(255, 122, 162, 0.35);
+    }
+
+    .btn-ghost {
+      background: rgba(14, 19, 44, 0.6);
+      color: var(--text-soft);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 400;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--gold);
+      background: rgba(245, 208, 138, 0.14);
+      transform: translateY(-1px);
+    }
+
+    /* ---------- SCENE 1: MIDNIGHT PORTAL ---------- */
+    .portal-card {
+      width: min(92vw, 480px);
+      padding: 34px 26px 30px;
+      border-radius: 28px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(245, 208, 138, 0.05);
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 24px 0 18px;
+    }
+
+    .time-box {
+      background: rgba(5, 9, 26, 0.65);
+      border: 1px solid rgba(245, 208, 138, 0.24);
+      border-radius: 16px;
+      padding: 14px 6px 10px;
+      box-shadow: inset 0 0 16px rgba(245, 208, 138, 0.06);
+    }
+
+    .time-val {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(1.35rem, 5vw, 2rem);
+      font-weight: 700;
+      color: var(--gold-bright);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-label {
+      font-size: 0.66rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .portal-note {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .portal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .portal-actions.locked {
+      opacity: 0.55;
+      filter: grayscale(0.2);
+    }
+
+    .unlock-link {
+      margin-top: 18px;
+      background: none;
+      border: none;
+      color: rgba(245, 208, 138, 0.78);
+      font-size: 0.8rem;
+      font-family: 'Poppins', sans-serif;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      transition: color 0.2s;
+    }
+
+    .unlock-link:hover { color: var(--gold-bright); }
+
+    /* Unlock Early Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 16, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s, visibility 0.3s;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(92vw, 360px);
+      padding: 28px 24px;
+      border-radius: 24px;
+      background: rgba(14, 19, 44, 0.94);
+      border: 1px solid var(--glass-border);
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-card h3 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: var(--gold-bright);
+      margin-bottom: 8px;
+      font-size: 1.25rem;
+    }
+
+    .modal-card p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .code-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 208, 138, 0.4);
+      background: rgba(5, 8, 22, 0.8);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.95rem;
+      text-align: center;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .code-input:focus {
+      border-color: var(--rose);
+      box-shadow: 0 0 0 3px rgba(255, 122, 162, 0.22);
+    }
+
+    .code-error {
+      min-height: 18px;
+      font-size: 0.8rem;
+      color: #ff9ab8;
+      margin-bottom: 10px;
+    }
+
+    /* ---------- SCENE 2: FIREWORKS TITLE SEQUENCE ---------- */
+    .fireworks-caption {
+      position: fixed;
+      bottom: 11vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 560px);
+      text-align: center;
+      transition: opacity 0.8s ease;
+    }
+
+    .fireworks-sub {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.45rem, 4.4vw, 2.25rem);
+      color: #fff0d1;
+      text-shadow: 0 0 22px rgba(245, 208, 138, 0.7), 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    .scene2-controls {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* ---------- SCENE 3: 3D MEMORY TUNNEL ---------- */
+    #scene3 {
+      perspective: 1200px;
+      padding-top: 66px;
+      padding-bottom: 24px;
+    }
+
+    .memory-header {
+      margin-bottom: 12px;
+      z-index: 4;
+    }
+
+    .memory-counter {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 0.76rem;
+      letter-spacing: 0.26em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .memory-stage {
+      position: relative;
+      width: min(88vw, 350px);
+      height: min(62vh, 430px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+    }
+
+    .memory-slot {
+      position: absolute;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-style: preserve-3d;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 14px, -780px) scale(0.45);
+      transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+    }
+
+    .memory-slot.state-current {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0) scale(1);
+      z-index: 3;
+    }
+
+    .memory-slot.state-past {
+      opacity: 0;
+      transform: translate3d(0, -18px, 340px) scale(1.28);
+      z-index: 4;
+    }
+
+    .memory-slot.state-future {
+      opacity: 0;
+      transform: translate3d(0, 18px, -780px) scale(0.45);
+      z-index: 1;
+    }
+
+    .memory-tilt {
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.25s ease-out;
+    }
+
+    .memory-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 10 / 9;
+      transform-style: preserve-3d;
+      cursor: pointer;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .memory-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border: 1.5px solid rgba(245, 208, 138, 0.48);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 28px rgba(245, 208, 138, 0.16);
+      background: #0d132e;
+    }
+
+    .card-front {
+      padding: 8px;
+      background: linear-gradient(155deg, rgba(255, 236, 198, 0.24), rgba(14, 18, 42, 0.82));
+    }
+
+    .photo-box {
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      overflow: hidden;
+      position: relative;
+      background: #141a36;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Exact framing per WhatsApp photo */
+    .crop-mirror {
+      object-position: 0% 50%;
+      transform: scale(1.22);
+      transform-origin: 22% 58%;
+    }
+    .crop-sunlit { object-position: 62% 28%; }
+    .crop-wink   { object-position: 45% 25%; }
+    .crop-bamboo { object-position: 50% 26%; }
+    .crop-smile  { object-position: 70% 25%; }
+
+    .tap-hint {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(6, 10, 26, 0.68);
+      border: 1px solid rgba(245, 208, 138, 0.4);
+      color: var(--gold-bright);
+      font-size: 0.68rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 24px;
+      background: radial-gradient(circle at top, #271a43 0%, #0d122b 100%);
+      text-align: center;
+    }
+
+    .card-back .back-tag {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.24em;
+      color: var(--gold);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .card-back p {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.55rem;
+      line-height: 1.4;
+      color: #ffecf2;
+    }
+
+    .card-back .back-foot {
+      margin-top: 16px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .memory-subtitle {
+      margin-top: 16px;
+      min-height: 44px;
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.3rem, 4vw, 1.7rem);
+      color: #fff0d8;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
+      padding: 0 6px;
+    }
+
+    .memory-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+      z-index: 4;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- SCENE 4: SKY LANTERNS & LAKE ---------- */
+    #scene4 {
+      justify-content: flex-start;
+      padding-top: 76px;
+      padding-bottom: 0;
+    }
+
+    .lantern-head {
+      max-width: 520px;
+      z-index: 5;
+    }
+
+    .lantern-progress {
+      font-size: 0.76rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .lantern-field {
+      position: relative;
+      flex: 1;
+      width: min(96vw, 680px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px 20px;
+      padding: 18px 8px 10px;
+      z-index: 5;
+    }
+
+    .lantern-btn {
+      position: relative;
+      width: 96px;
+      height: 118px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      animation: bobLantern 3.8s ease-in-out infinite;
+      transition: transform 0.6s ease, opacity 0.8s ease, filter 0.3s;
+    }
+
+    .lantern-btn:nth-child(2) { animation-delay: 0.7s; margin-top: -18px; }
+    .lantern-btn:nth-child(3) { animation-delay: 1.4s; margin-top: 10px; }
+    .lantern-btn:nth-child(4) { animation-delay: 0.3s; margin-top: -12px; }
+    .lantern-btn:nth-child(5) { animation-delay: 1.9s; margin-top: 8px; }
+
+    @keyframes bobLantern {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .lantern-body {
+      width: 64px;
+      height: 82px;
+      border-radius: 26px 26px 14px 14px;
+      background: radial-gradient(circle at 50% 65%, #fff6cc 0%, #f7be6d 45%, #d67139 95%);
+      box-shadow: 0 0 24px rgba(245, 190, 96, 0.72), 0 0 56px rgba(245, 160, 70, 0.32), inset 0 -10px 16px rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #461b08;
+      line-height: 1.2;
+      position: relative;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+
+    .lantern-body::after {
+      content: "";
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 6px;
+      border-radius: 4px;
+      background: #fff3b0;
+      box-shadow: 0 0 12px #ffdf80;
+    }
+
+    .lantern-btn.special .lantern-body {
+      background: radial-gradient(circle at 50% 62%, #fff0f4 0%, #ff9ab8 48%, #c84b76 96%);
+      box-shadow: 0 0 28px rgba(255, 122, 162, 0.85), 0 0 60px rgba(255, 122, 162, 0.4), inset 0 -10px 16px rgba(255, 255, 255, 0.42);
+      color: #3d0920;
+    }
+
+    .lantern-btn:hover:not(.released) .lantern-body {
+      transform: scale(1.08);
+      box-shadow: 0 0 38px rgba(255, 224, 150, 0.95), 0 0 70px rgba(245, 190, 96, 0.5);
+    }
+
+    .lantern-btn.released {
+      opacity: 0.12;
+      pointer-events: none;
+      animation: none;
+      transform: translateY(-90px) scale(0.65);
+    }
+
+    .lantern-label {
+      margin-top: 10px;
+      font-size: 0.68rem;
+      color: #ffe8c8;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+    }
+
+    .wish-dock {
+      width: min(94vw, 560px);
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border-radius: 22px;
+      background: rgba(8, 12, 32, 0.72);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      z-index: 6;
+    }
+
+    .wish-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .wish-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 208, 138, 0.35);
+      background: rgba(4, 7, 20, 0.8);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    .wish-input:focus { border-color: var(--gold); }
+
+    .wish-actions {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Dark shimmering lake horizon */
+    .lake-strip {
+      width: 100%;
+      height: 15vh;
+      min-height: 76px;
+      background: linear-gradient(180deg, rgba(16, 22, 54, 0.72) 0%, rgba(5, 8, 22, 0.95) 100%);
+      border-top: 1px solid rgba(245, 208, 138, 0.25);
+      position: relative;
+      overflow: hidden;
+      z-index: 3;
+      flex-shrink: 0;
+    }
+
+    .lake-strip::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 25%, rgba(245, 190, 96, 0.22), transparent 55%),
+        radial-gradient(ellipse at 50% 20%, rgba(255, 122, 162, 0.22), transparent 50%),
+        radial-gradient(ellipse at 80% 30%, rgba(245, 190, 96, 0.2), transparent 55%);
+      animation: waterShimmer 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes waterShimmer {
+      0% { transform: scaleX(1) translateY(0); opacity: 0.75; }
+      100% { transform: scaleX(1.06) translateY(3px); opacity: 1; }
+    }
+
+    .promise-toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      width: min(90vw, 440px);
+      padding: 14px 20px;
+      border-radius: 18px;
+      background: rgba(16, 18, 48, 0.9);
+      border: 1px solid var(--gold);
+      color: #fff2d6;
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.4rem;
+      line-height: 1.3;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 24px rgba(245, 208, 138, 0.25);
+      z-index: 45;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .promise-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ---------- SCENE 5: CONSTELLATION HEART FINALE ---------- */
+    #scene5 {
+      justify-content: center;
+      padding-top: 64px;
+      padding-bottom: 24px;
+      overflow-y: auto;
+    }
+
+    .finale-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: min(94vw, 520px);
+      position: relative;
+      z-index: 4;
+    }
+
+    .constellation-anchor {
+      position: relative;
+      width: clamp(200px, 56vw, 260px);
+      aspect-ratio: 1 / 0.94;
+      margin: 44px auto 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: heartPulse 3.2s ease-in-out infinite;
+    }
+
+    @keyframes heartPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+
+    .heart-glow-frame {
+      width: 100%;
+      height: 100%;
+      clip-path: url(#heartClip);
+      background: linear-gradient(135deg, #f5d08a, #ff7aa2, #f5d08a);
+      padding: 6px;
+      filter: drop-shadow(0 0 28px rgba(255, 122, 162, 0.62)) drop-shadow(0 0 42px rgba(245, 208, 138, 0.35));
+    }
+
+    .heart-glow-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 85% 32%;
+      clip-path: url(#heartClip);
+      display: block;
+      background: #141a36;
+    }
+
+    .finale-dedication {
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: #f0e6e0;
+      background: rgba(8, 12, 32, 0.68);
+      border: 1px solid rgba(245, 208, 138, 0.25);
+      border-radius: 20px;
+      padding: 16px 20px;
+      backdrop-filter: blur(12px);
+      margin: 12px 0 18px;
+    }
+
+    .finale-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .voice-status {
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--gold-bright);
+      max-width: 420px;
+    }
+
+    @media (max-width: 480px) {
+      .portal-card { padding: 26px 18px 24px; }
+      .lantern-btn { width: 82px; height: 106px; }
+      .lantern-body { width: 56px; height: 72px; font-size: 0.62rem; }
+      .wish-row { flex-direction: column; }
+      .hud { padding: 10px 12px; }
+      .hud-pill { padding: 6px 10px; font-size: 0.72rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Heart Clip Path (wide upper lobes so both faces frame naturally) -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <clipPath id="heartClip" clipPathUnits="objectBoundingBox">
+        <path d="M0.5,0.95 C0.45,0.91,0.02,0.63,0.02,0.32 C0.02,0.12,0.17,0.01,0.33,0.01 C0.42,0.01,0.47,0.05,0.5,0.11 C0.53,0.05,0.58,0.01,0.67,0.01 C0.83,0.01,0.98,0.12,0.98,0.32 C0.98,0.63,0.55,0.91,0.5,0.95 Z" />
+      </clipPath>
+    </defs>
+  </svg>
+
+  <!-- Main 3D Canvas -->
+  <canvas id="skyCanvas"></canvas>
+  <div class="vignette"></div>
+
+  <!-- Optional Audio Files (place in the same folder if desired) -->
+  <audio id="bgMusic" src="bg-music.mp3" loop preload="auto"></audio>
+  <audio id="voiceNote" src="newyear-voice.mp3" preload="auto"></audio>
+
+  <!-- Global Top Cinema HUD -->
+  <header class="hud">
+    <div class="hud-group">
+      <div class="scene-dots" id="sceneDots" aria-label="Film Progress">
+        <button class="scene-dot active" data-scene="1" title="Midnight Portal"></button>
+        <button class="scene-dot" data-scene="2" title="2027 Fireworks" disabled></button>
+        <button class="scene-dot" data-scene="3" title="Memory Tunnel" disabled></button>
+        <button class="scene-dot" data-scene="4" title="Sky Lanterns" disabled></button>
+        <button class="scene-dot" data-scene="5" title="Constellation Heart" disabled></button>
+      </div>
+    </div>
+    <div class="hud-group">
+      <button class="hud-pill hidden" id="pauseToggleBtn" type="button">⏸ Pause</button>
+      <button class="hud-pill" id="audioToggleBtn" type="button">🔇 Sound</button>
+    </div>
+  </header>
+
+  <!-- Toast Banner for Wishes & Lantern Promises -->
+  <div class="promise-toast" id="promiseToast"></div>
+
+  <!-- SCENE 1: LIVE MIDNIGHT PORTAL -->
+  <section class="scene active" id="scene1">
+    <div class="portal-card">
+      <div class="cinema-eyebrow">A 2027 Midnight Film</div>
+      <h1 class="cinema-title">Akshaya &amp; Anand</h1>
+      <div class="script-sub" id="portalSubtitle">Counting down to our next chapter ✨</div>
+
+      <div class="countdown-grid" id="countdownGrid">
+        <div class="time-box"><div class="time-val" id="cdDays">00</div><div class="time-label">Days</div></div>
+        <div class="time-box"><div class="time-val" id="cdHours">00</div><div class="time-label">Hours</div></div>
+        <div class="time-box"><div class="time-val" id="cdMins">00</div><div class="time-label">Mins</div></div>
+        <div class="time-box"><div class="time-val" id="cdSecs">00</div><div class="time-label">Secs</div></div>
+      </div>
+
+      <p class="portal-note" id="portalNote">
+        Put on your headphones, dim the lights, and step into the night sky when the clock strikes midnight.
+      </p>
+
+      <div class="portal-actions locked" id="portalActions">
+        <button class="btn-primary" id="playMovieBtn" type="button">▶ Play Our 2027 Film</button>
+        <button class="btn-ghost" id="exploreBtn" type="button">Explore Slowly</button>
+      </div>
+
+      <button class="unlock-link" id="unlockEarlyBtn" type="button">Unlock Early 🔒</button>
+    </div>
+  </section>
+
+  <!-- Unlock Early Modal (Accepts 10MARCH) -->
+  <div class="modal-backdrop" id="unlockModal">
+    <div class="modal-card">
+      <h3>Unlock Early</h3>
+      <p>Enter our secret code to watch the midnight premiere right now.</p>
+      <form id="unlockForm">
+        <input class="code-input" id="unlockCode" type="password" placeholder="Secret code" autocomplete="off" />
+        <div class="code-error" id="unlockError"></div>
+        <div style="display:flex; justify-content:center; gap:8px;">
+          <button class="btn-primary" type="submit" style="padding:10px 22px; font-size:0.88rem;">Unlock ✨</button>
+          <button class="btn-ghost" type="button" id="closeModalBtn" style="padding:10px 18px;">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCENE 2: FIREWORKS TITLE SEQUENCE -->
+  <section class="scene" id="scene2">
+    <div class="fireworks-caption" id="fwCaption">
+      <div class="fireworks-sub" id="fwSubtitle">Look up, my love... a brand new sky just lit up for us ✨</div>
+      <div class="scene2-controls">
+        <button class="btn-ghost" id="skipToMemoriesBtn" type="button">Enter Memory Tunnel →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3: 3D FLOATING MEMORY TUNNEL -->
+  <section class="scene" id="scene3">
+    <div class="memory-header">
+      <div class="memory-counter" id="memoryCounter">Memory 1 of 5</div>
+    </div>
+
+    <div class="memory-stage" id="memoryStage">
+      <!-- Memory 1: Mirror Selfie -->
+      <div class="memory-slot state-current" data-idx="0">
+        <div class="memory-tilt">
+          <div class="memory-card">
+            <div class="card-face card-front">
+              <div class="photo-box">
+                <img class="crop-mirror" src="WhatsApp Image 2026-12-28 at 4.21.45 PM.jpeg" alt="Our mirror selfie" />
+                <span class="tap-hint">Tap for note 💌</span>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-tag">Scene 01 • Secret Note</div>
+              <p>Even in a busy café mirror, my whole world shrinks down to just you standing beside me.</p>
+              <span class="back-foot">Tap again to flip back</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Memory 2: Sunlit Car Selfie -->
+      <div class="memory-slot state-future" data-idx="1">
+        <div class="memory-tilt">
+          <div class="memory-card">
+            <div class="card-face card-front">
+              <div class="photo-box">
+                <img class="crop-sunlit" src="WhatsApp Image 2026-12-28 at 4.21.50 PM (1).jpeg" alt="Sunlit car selfie" />
+                <span class="tap-hint">Tap for note 💌</span>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-tag">Scene 02 • Secret Note</div>
+              <p>The sunlight caught the camera, yet somehow you were still the brightest thing in that car.</p>
+              <span class="back-foot">Tap again to flip back</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Memory 3: Playful Wink -->
+      <div class="memory-slot state-future" data-idx="2">
+        <div class="memory-tilt">
+          <div class="memory-card">
+            <div class="card-face card-front">
+              <div class="photo-box">
+                <img class="crop-wink" src="WhatsApp Image 2026-12-28 at 4.21.50 PM.jpeg" alt="Playful wink car selfie" />
+                <span class="tap-hint">Tap for note 💌</span>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-tag">Scene 03 • Secret Note</div>
+              <p>Every silly wink, laugh, and random road ride with you turns an ordinary day into my favorite memory.</p>
+              <span class="back-foot">Tap again to flip back</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Memory 4: Outdoor Bamboo Portrait -->
+      <div class="memory-slot state-future" data-idx="3">
+        <div class="memory-tilt">
+          <div class="memory-card">
+            <div class="card-face card-front">
+              <div class="photo-box">
+                <img class="crop-bamboo" src="WhatsApp Image 2026-12-28 at 4.21.58 PM (1).jpeg" alt="Outdoor portrait among bamboo" />
+                <span class="tap-hint">Tap for note 💌</span>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-tag">Scene 04 • Secret Note</div>
+              <p>My arm around you feels like the safest place on earth. Here's to standing like this through every year ahead.</p>
+              <span class="back-foot">Tap again to flip back</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Memory 5: Close-up Smiling Car Selfie -->
+      <div class="memory-slot state-future" data-idx="4">
+        <div class="memory-tilt">
+          <div class="memory-card">
+            <div class="card-face card-front">
+              <div class="photo-box">
+                <img class="crop-smile" src="WhatsApp Image 2026-12-28 at 4.21.49 PM.jpeg" alt="Smiling close-up car selfie" />
+                <span class="tap-hint">Tap for note 💌</span>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-tag">Scene 05 • Secret Note</div>
+              <p>That quiet, happy smile right next to my shoulder is everything I'm carrying with me into 2027.</p>
+              <span class="back-foot">Tap again to flip back</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="memory-subtitle" id="memorySubtitle">“Our favorite frame from 2026.”</div>
+
+    <div class="memory-nav">
+      <button class="btn-ghost" id="prevMemBtn" type="button">← Prev</button>
+      <button class="btn-primary" id="nextMemBtn" type="button" style="padding:10px 22px; font-size:0.88rem;">Next →</button>
+    </div>
+  </section>
+
+  <!-- SCENE 4: INTERACTIVE 2027 SKY LANTERNS -->
+  <section class="scene" id="scene4">
+    <div class="lantern-head">
+      <div class="cinema-eyebrow">2027 Promises</div>
+      <h2 class="cinema-title" style="font-size:clamp(1.55rem, 4.5vw, 2.35rem);">Release Our Sky Lanterns</h2>
+      <div class="lantern-progress" id="lanternProgress">0 of 5 promises launched • Tap a lantern</div>
+    </div>
+
+    <div class="lantern-field" id="lanternField">
+      <button class="lantern-btn" data-idx="0" type="button">
+        <div class="lantern-body">More<br>Laughs</div>
+        <span class="lantern-label">Promise I</span>
+      </button>
+      <button class="lantern-btn special" data-idx="1" type="button">
+        <div class="lantern-body">10 Mar<br>2027 ✨</div>
+        <span class="lantern-label">Special Day</span>
+      </button>
+      <button class="lantern-btn" data-idx="2" type="button">
+        <div class="lantern-body">Late Night<br>Talks</div>
+        <span class="lantern-label">Promise III</span>
+      </button>
+      <button class="lantern-btn" data-idx="3" type="button">
+        <div class="lantern-body">New<br>Places</div>
+        <span class="lantern-label">Promise IV</span>
+      </button>
+      <button class="lantern-btn" data-idx="4" type="button">
+        <div class="lantern-body">Always<br>Us</div>
+        <span class="lantern-label">Promise V</span>
+      </button>
+    </div>
+
+    <div class="wish-dock">
+      <form class="wish-row" id="wishForm">
+        <input class="wish-input" id="wishInput" type="text" maxlength="60" placeholder="Write your own 2027 wish and send it up..." />
+        <button class="btn-primary" type="submit" style="padding:10px 18px; font-size:0.84rem; white-space:nowrap;">Send Lantern</button>
+      </form>
+      <div class="wish-actions">
+        <button class="btn-ghost" id="toFinaleBtn" type="button">Gather Into Constellation Heart →</button>
+      </div>
+    </div>
+
+    <div class="lake-strip"></div>
+  </section>
+
+  <!-- SCENE 5: CONSTELLATION HEART & VOICE NOTE FINALE -->
+  <section class="scene" id="scene5">
+    <div class="finale-wrap">
+      <div class="cinema-eyebrow">Forever Begins Now</div>
+
+      <div class="constellation-anchor" id="constellationAnchor">
+        <div class="heart-glow-frame">
+          <img src="WhatsApp Image 2026-12-28 at 4.21.49 PM.jpeg" alt="Akshaya and Anand smiling together" />
+        </div>
+      </div>
+
+      <h2 class="cinema-title" style="font-size:clamp(1.65rem, 5vw, 2.55rem);">Happy New Year 2027</h2>
+      <div class="script-sub" style="margin-top:4px;">Akshaya, my favorite forever ❤️</div>
+
+      <p class="finale-dedication">
+        Every lantern we sent up tonight is a promise waiting to happen. Thank you for filling my 2026 with warmth, laughter, and love — I cannot wait to step into 2027 holding your hand.<br>
+        <strong style="color:var(--gold-bright);">— Forever Yours, Anand</strong>
+      </p>
+
+      <div class="finale-actions">
+        <button class="btn-primary" id="voiceBtn" type="button">🎙️ Play My New Year Message</button>
+        <button class="btn-ghost" id="replayBtn" type="button">↻ Replay Film</button>
+      </div>
+      <div class="voice-status" id="voiceStatus"></div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      // ---------- CONFIG ----------
+      const TARGET_TIME = new Date('2027-01-01T00:00:00+05:30').getTime();
+      const EARLY_CODE = '10MARCH';
+
+      const MEMORY_SUBTITLES = [
+        '“Our favorite mirror frame from 2026.”',
+        '“Sunlit roads and a thousand quiet smiles.”',
+        '“Your wink that instantly ruins every serious face.”',
+        '“Standing together — calm, steady, home.”',
+        '“The smile I want to wake up to every single year.”'
+      ];
+
+      const LANTERN_PROMISES = [
+        'Promise I: I will always protect your peace and give you ten times more reasons to laugh in 2027. ✨',
+        '10 March 2027: Counting down to our most special day together — magic awaits! 💖',
+        'Promise III: More late-night talks, more listening, and never letting you sleep upset. 🌙',
+        'Promise IV: More spontaneous rides, new cafés, and sunsets collected side by side. 🌅',
+        'Promise V: Through every busy day and every dream ahead — always choosing you. ❤️'
+      ];
+
+      // ---------- STATE ----------
+      let unlocked = false;
+      let movieMode = false;
+      let paused = false;
+      let currentScene = 1;
+      let currentMemory = 0;
+      let releasedCount = 0;
+      let activeTimers = [];
+      let toastTimer = null;
+      let parallaxX = 0, parallaxY = 0;
+
+      // ---------- DOM ----------
+      const canvas = document.getElementById('skyCanvas');
+      const ctx = canvas.getContext('2d');
+      const sceneDots = Array.from(document.querySelectorAll('.scene-dot'));
+      const pauseToggleBtn = document.getElementById('pauseToggleBtn');
+      const audioToggleBtn = document.getElementById('audioToggleBtn');
+      const bgMusic = document.getElementById('bgMusic');
+      const voiceNote = document.getElementById('voiceNote');
+      const promiseToast = document.getElementById('promiseToast');
+
+      // ---------- TIMER HELPERS ----------
+      function clearTimers() {
+        activeTimers.forEach(id => clearTimeout(id));
+        activeTimers = [];
+      }
+
+      function schedule(fn, ms) {
+        const id = setTimeout(() => {
+          activeTimers = activeTimers.filter(t => t !== id);
+          if (!paused) fn();
+        }, ms);
+        activeTimers.push(id);
+        return id;
+      }
+
+      function showToast(text, duration = 4200) {
+        promiseToast.textContent = text;
+        promiseToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => promiseToast.classList.remove('show'), duration);
+      }
+
+      // ---------- AUDIO ENGINE (Optional MP3 + Built-in Dreamy Pad Fallback) ----------
+      let soundOn = false;
+      let usingSynth = false;
+      let audioCtx = null;
+      let masterGain = null;
+      let synthTimer = null;
+      let chordStep = 0;
+
+      const CHORDS = [
+        [261.63, 329.63, 392.00, 493.88], // Cmaj7
+        [220.00, 261.63, 329.63, 392.00], // Am7
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [196.00, 246.94, 293.66, 392.00]  // G6
+      ];
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.22;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function playChimeChord() {
+        if (!soundOn || !usingSynth || !audioCtx) return;
+        const notes = CHORDS[chordStep % CHORDS.length];
+        chordStep++;
+        const now = audioCtx.currentTime;
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.22);
+          g.gain.setValueAtTime(0.0001, now + i * 0.22);
+          g.gain.exponentialRampToValueAtTime(0.08 / (i * 0.35 + 1), now + i * 0.22 + 0.14);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.22 + 2.8);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now + i * 0.22);
+          osc.stop(now + i * 0.22 + 3.0);
+        });
+      }
+
+      function playFireworkPop() {
+        if (!soundOn || !audioCtx) return;
+        try {
+          const bufLen = Math.floor(audioCtx.sampleRate * 0.14);
+          const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
+          }
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 650;
+          const g = audioCtx.createGain();
+          g.gain.value = 0.08;
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(audioCtx.destination);
+          src.start();
+        } catch {}
+      }
+
+      function startSound() {
+        soundOn = true;
+        audioToggleBtn.textContent = '🔊 Sound';
+        ensureAudioCtx();
+        bgMusic.volume = 0.55;
+        bgMusic.play().then(() => {
+          usingSynth = false;
+        }).catch(() => {
+          usingSynth = true;
+          clearInterval(synthTimer);
+          playChimeChord();
+          synthTimer = setInterval(playChimeChord, 3200);
+        });
+      }
+
+      function stopSound() {
+        soundOn = false;
+        audioToggleBtn.textContent = '🔇 Sound';
+        bgMusic.pause();
+        clearInterval(synthTimer);
+      }
+
+      audioToggleBtn.addEventListener('click', () => {
+        if (soundOn) stopSound();
+        else startSound();
+      });
+
+      // ---------- CANVAS 3D ENGINE ----------
+      let W = 0, H = 0, DPR = 1;
+      const stars = [];
+      const bgLanterns = [];
+      const risingLanterns = [];
+      const rockets = [];
+      const sparks = [];
+      const textParticles = [];
+      let warpMode = false;
+      let warpSpeed = 0.5;
+      let constellationActive = false;
+      let heartPoints = [];
+      let heartAlpha = 0;
+      let fwSequencePhase = 0;
+      let lastFwBurst = 0;
+
+      function resizeCanvas() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        buildHeartPoints();
+      }
+
+      function initStars() {
+        stars.length = 0;
+        const count = Math.min(180, Math.floor((W * H) / 6500));
+        for (let i = 0; i < Math.max(95, count); i++) {
+          stars.push({
+            x: (Math.random() - 0.5) * 2.2,
+            y: (Math.random() - 0.5) * 2.2,
+            z: Math.random() * 1.4 + 0.1,
+            size: Math.random() * 1.9 + 0.6,
+            hue: Math.random() > 0.72 ? '#ffbfd4' : (Math.random() > 0.35 ? '#ffe7b3' : '#ffffff'),
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+        bgLanterns.length = 0;
+        for (let i = 0; i < 12; i++) {
+          bgLanterns.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: 5 + Math.random() * 7,
+            vy: 0.25 + Math.random() * 0.45,
+            drift: Math.random() * Math.PI * 2,
+            alpha: 0.18 + Math.random() * 0.28
+          });
+        }
+      }
+
+      function buildHeartPoints() {
+        const anchor = document.getElementById('constellationAnchor');
+        const rect = anchor ? anchor.getBoundingClientRect() : null;
+        const cx = rect && rect.width > 0 ? rect.left + rect.width / 2 : W / 2;
+        const cy = rect && rect.height > 0 ? rect.top + rect.height / 2 : H * 0.36;
+        const baseScale = rect && rect.width > 0 ? (rect.width * 0.044) : Math.min(W, H) * 0.015;
+
+        heartPoints = [];
+        const total = 44;
+        for (let i = 0; i < total; i++) {
+          const t = (Math.PI * 2 * i) / total;
+          const x = 16 * Math.pow(Math.sin(t), 3);
+          const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          heartPoints.push({
+            x: cx + x * baseScale * 1.18,
+            y: cy + y * baseScale * 1.18,
+            tw: Math.random() * Math.PI * 2,
+            r: Math.random() * 1.6 + 1.5
+          });
+        }
+      }
+
+      function sampleTextTargets(lines, fontScale = 1) {
+        const off = document.createElement('canvas');
+        const octx = off.getContext('2d');
+        off.width = Math.min(W, 840);
+        off.height = Math.min(H * 0.56, 400);
+        octx.clearRect(0, 0, off.width, off.height);
+        octx.fillStyle = '#ffffff';
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+
+        const baseSize = Math.floor(Math.min(off.width / (lines.length === 1 ? 3.5 : 5.4), off.height / (lines.length * 1.45)) * fontScale);
+        octx.font = `700 ${baseSize}px Cinzel, Georgia, serif`;
+
+        const lineHeight = baseSize * 1.24;
+        const startY = off.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((txt, idx) => octx.fillText(txt, off.width / 2, startY + idx * lineHeight));
+
+        const img = octx.getImageData(0, 0, off.width, off.height).data;
+        const pts = [];
+        const step = off.width < 460 ? 5 : 6;
+        const offsetX = (W - off.width) / 2;
+        const offsetY = H * 0.14 + (Math.min(H * 0.56, 400) - off.height) / 2;
+
+        for (let y = 0; y < off.height; y += step) {
+          for (let x = 0; x < off.width; x += step) {
+            if (img[(y * off.width + x) * 4 + 3] > 140) {
+              pts.push({ tx: offsetX + x, ty: offsetY + y });
+            }
+          }
+        }
+        return pts;
+      }
+
+      function morphFireworkText(lines, colorPalette) {
+        const targets = sampleTextTargets(lines, 1);
+        const cap = Math.min(targets.length, 460);
+        const stride = Math.max(1, targets.length / cap);
+        const chosen = [];
+        for (let i = 0; i < targets.length; i += stride) {
+          chosen.push(targets[Math.floor(i)]);
+        }
+
+        // Reuse or spawn text particles from firework explosion center
+        textParticles.length = 0;
+        chosen.forEach((t, idx) => {
+          const fromBurst = idx % 2 === 0;
+          textParticles.push({
+            x: fromBurst ? W * 0.5 + (Math.random() - 0.5) * 90 : Math.random() * W,
+            y: fromBurst ? H * 0.42 + (Math.random() - 0.5) * 90 : H + 20,
+            vx: 0,
+            vy: 0,
+            tx: t.tx,
+            ty: t.ty,
+            color: colorPalette[idx % colorPalette.length],
+            size: Math.random() * 1.4 + 1.4,
+            alpha: 1,
+            dispersing: false
+          });
+        });
+        playFireworkPop();
+      }
+
+      function spawnRocket(targetX, targetY, palette) {
+        rockets.push({
+          x: targetX !== undefined ? targetX : W * (0.18 + Math.random() * 0.64),
+          y: H + 12,
+          tx: targetX !== undefined ? targetX : W * (0.18 + Math.random() * 0.64),
+          ty: targetY !== undefined ? targetY : H * (0.14 + Math.random() * 0.34),
+          vy: -(9.5 + Math.random() * 3.5),
+          color: (palette && palette[0]) || '#ffe0a3',
+          palette: palette || ['#ffe6b3', '#ff9ab8', '#f5d08a', '#ffffff'],
+          trail: []
+        });
+      }
+
+      function burstFirework(x, y, palette, count = 48) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+          const spd = 1.6 + Math.random() * 4.4;
+          sparks.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            decay: 0.011 + Math.random() * 0.013,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            size: 1.5 + Math.random() * 2.1
+          });
+        }
+        playFireworkPop();
+      }
+
+      function launchRisingLantern(x, label = '', special = false) {
+        risingLanterns.push({
+          x: x || W * (0.2 + Math.random() * 0.6),
+          y: H * 0.72,
+          vy: 0.95 + Math.random() * 0.55,
+          sway: Math.random() * Math.PI * 2,
+          r: special ? 21 : 17,
+          special,
+          label,
+          alpha: 1
+        });
+      }
+
+      function renderCanvas(ts) {
+        ctx.clearRect(0, 0, W, H);
+
+        // Background depth glow
+        const cx = W / 2 + parallaxX * 18;
+        const cy = H / 2 + parallaxY * 14;
+
+        // Ambient 3D Starfield / Tunnel Warp
+        const speed = warpMode ? warpSpeed : 0.08;
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.z -= speed * 0.016;
+          if (s.z <= 0.05) {
+            s.x = (Math.random() - 0.5) * 2.2;
+            s.y = (Math.random() - 0.5) * 2.2;
+            s.z = 1.45;
+          }
+          const px = cx + (s.x / s.z) * (W * 0.45);
+          const py = cy + (s.y / s.z) * (H * 0.45);
+          if (px < -40 || px > W + 40 || py < -40 || py > H + 40) continue;
+
+          const twinkle = 0.55 + 0.45 * Math.sin(ts * 0.0028 + s.twinkle);
+          const r = Math.max(0.6, (s.size / s.z) * (warpMode ? 1.15 : 0.78));
+
+          if (warpMode && warpSpeed > 1.0) {
+            const tx = cx + (s.x / (s.z + 0.14)) * (W * 0.45);
+            const ty = cy + (s.y / (s.z + 0.14)) * (H * 0.45);
+            ctx.strokeStyle = s.hue;
+            ctx.globalAlpha = Math.min(0.85, twinkle * 0.75);
+            ctx.lineWidth = r * 0.9;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = s.hue;
+            ctx.globalAlpha = Math.min(0.95, twinkle * (1.2 - s.z * 0.55));
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Soft drifting background lanterns (Scenes 1, 3, 4)
+        if (currentScene === 1 || currentScene === 3 || currentScene === 4) {
+          bgLanterns.forEach(l => {
+            l.y -= l.vy;
+            l.x += Math.sin(ts * 0.0008 + l.drift) * 0.25;
+            if (l.y < -30) { l.y = H + 25; l.x = Math.random() * W; }
+            const grad = ctx.createRadialGradient(l.x, l.y, 1, l.x, l.y, l.r * 2.4);
+            grad.addColorStop(0, `rgba(255, 224, 150, ${l.alpha})`);
+            grad.addColorStop(0.5, `rgba(245, 160, 82, ${l.alpha * 0.35})`);
+            grad.addColorStop(1, 'rgba(245, 160, 82, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(l.x, l.y, l.r * 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // Scene 2 & Scene 5 celebratory fireworks
+        if (currentScene === 2 && !paused && ts - lastFwBurst > 1100 && fwSequencePhase < 3) {
+          lastFwBurst = ts;
+          spawnRocket(undefined, undefined, ['#ffe6b3', '#ff8fb1', '#f5d08a', '#ffffff']);
+        }
+        if (currentScene === 5 && ts - lastFwBurst > 1850) {
+          lastFwBurst = ts;
+          const sideX = Math.random() > 0.5 ? W * (0.14 + Math.random() * 0.2) : W * (0.66 + Math.random() * 0.2);
+          spawnRocket(sideX, H * (0.12 + Math.random() * 0.26), ['#ffe6b3', '#ff7aa2', '#ffffff']);
+        }
+
+        // Rockets
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.trail.push({ x: r.x, y: r.y });
+          if (r.trail.length > 8) r.trail.shift();
+          r.y += r.vy;
+          r.x += (r.tx - r.x) * 0.05;
+          r.vy *= 0.985;
+
+          ctx.strokeStyle = 'rgba(255, 226, 168, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          r.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+          ctx.stroke();
+
+          ctx.fillStyle = r.color;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (r.y <= r.ty || r.vy > -1.5) {
+            burstFirework(r.x, r.y, r.palette, currentScene === 5 ? 36 : 52);
+            rockets.splice(i, 1);
+          }
+        }
+
+        // Sparks
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.048;
+          p.vx *= 0.988;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Firework Text Particles (Scene 2)
+        for (let i = textParticles.length - 1; i >= 0; i--) {
+          const tp = textParticles[i];
+          if (tp.dispersing) {
+            tp.x += tp.vx;
+            tp.y += tp.vy;
+            tp.vy += 0.025;
+            tp.alpha -= 0.018;
+            if (tp.alpha <= 0) { textParticles.splice(i, 1); continue; }
+          } else {
+            tp.x += (tp.tx - tp.x) * 0.085;
+            tp.y += (tp.ty - tp.y) * 0.085;
+          }
+          ctx.globalAlpha = Math.max(0, tp.alpha);
+          ctx.fillStyle = tp.color;
+          ctx.beginPath();
+          ctx.arc(tp.x, tp.y, tp.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Released Rising Sky Lanterns (Scene 4)
+        for (let i = risingLanterns.length - 1; i >= 0; i--) {
+          const l = risingLanterns[i];
+          l.y -= l.vy;
+          l.x += Math.sin(ts * 0.0018 + l.sway) * 0.45;
+          l.r *= 0.9985;
+          if (l.y < H * 0.25) l.alpha -= 0.006;
+          if (l.alpha <= 0 || l.y < -50) { risingLanterns.splice(i, 1); continue; }
+
+          const glow = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, l.r * 3.1);
+          glow.addColorStop(0, l.special ? `rgba(255, 190, 212, ${l.alpha})` : `rgba(255, 240, 178, ${l.alpha})`);
+          glow.addColorStop(0.45, l.special ? `rgba(255, 122, 162, ${l.alpha * 0.5})` : `rgba(245, 176, 86, ${l.alpha * 0.42})`);
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(l.x, l.y, l.r * 3.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = l.alpha;
+          ctx.fillStyle = l.special ? '#ffadc6' : '#ffd98e';
+          ctx.beginPath();
+          ctx.roundRect(l.x - l.r * 0.6, l.y - l.r * 0.8, l.r * 1.2, l.r * 1.5, 8);
+          ctx.fill();
+
+          if (l.label) {
+            ctx.font = '500 11px Poppins, sans-serif';
+            ctx.fillStyle = '#fff0d6';
+            ctx.textAlign = 'center';
+            ctx.fillText(l.label, l.x, l.y + l.r + 14);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Scene 5: Constellation Heart around photo frame
+        if (constellationActive && heartPoints.length > 0) {
+          heartAlpha = Math.min(1, heartAlpha + 0.015);
+          const pulse = 1 + Math.sin(ts * 0.002) * 0.032;
+          const anchor = document.getElementById('constellationAnchor');
+          const rect = anchor.getBoundingClientRect();
+          const hcx = rect.left + rect.width / 2;
+          const hcy = rect.top + rect.height / 2;
+
+          ctx.save();
+          ctx.globalAlpha = heartAlpha * 0.58;
+          ctx.strokeStyle = '#f5d08a';
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          for (let i = 0; i < heartPoints.length; i++) {
+            const p1 = heartPoints[i];
+            const p2 = heartPoints[(i + 1) % heartPoints.length];
+            const x1 = hcx + (p1.x - hcx) * pulse;
+            const y1 = hcy + (p1.y - hcy) * pulse;
+            const x2 = hcx + (p2.x - hcx) * pulse;
+            const y2 = hcy + (p2.y - hcy) * pulse;
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            if (i % 4 === 0) {
+              const p3 = heartPoints[(i + 3) % heartPoints.length];
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(hcx + (p3.x - hcx) * pulse, hcy + (p3.y - hcy) * pulse);
+            }
+          }
+          ctx.stroke();
+
+          heartPoints.forEach((pt, i) => {
+            const x = hcx + (pt.x - hcx) * pulse;
+            const y = hcy + (pt.y - hcy) * pulse;
+            const tw = 0.6 + 0.4 * Math.sin(ts * 0.004 + pt.tw);
+            ctx.globalAlpha = heartAlpha * tw;
+            ctx.fillStyle = i % 3 === 0 ? '#ff9ab8' : '#fff0c8';
+            ctx.beginPath();
+            ctx.arc(x, y, pt.r * (0.9 + tw * 0.4), 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        requestAnimationFrame(renderCanvas);
+      }
+
+      // ---------- PARALLAX (Desktop Mouse + Mobile Tilt) ----------
+      window.addEventListener('pointermove', (e) => {
+        parallaxX = (e.clientX / W - 0.5) * 2;
+        parallaxY = (e.clientY / H - 0.5) * 2;
+        updateMemoryTilt();
+      }, { passive: true });
+
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.gamma === null || e.beta === null) return;
+        parallaxX = Math.max(-1, Math.min(1, e.gamma / 30));
+        parallaxY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+        updateMemoryTilt();
+      }, { passive: true });
+
+      function updateMemoryTilt() {
+        const currentSlot = document.querySelector(`.memory-slot[data-idx="${currentMemory}"] .memory-tilt`);
+        if (!currentSlot) return;
+        currentSlot.style.transform = `rotateY(${parallaxX * 8}deg) rotateX(${-parallaxY * 6}deg)`;
+      }
+
+      // ---------- SCENE NAVIGATION ----------
+      function goToScene(num) {
+        clearTimers();
+        currentScene = num;
+        document.querySelectorAll('.scene').forEach((s, idx) => {
+          s.classList.toggle('active', idx + 1 === num);
+        });
+        sceneDots.forEach((dot, idx) => {
+          dot.classList.toggle('active', idx + 1 === num);
+          dot.disabled = !unlocked && idx + 1 > 1;
+        });
+
+        warpMode = (num === 3);
+        warpSpeed = num === 3 ? 0.65 : 0.25;
+        constellationActive = (num === 5);
+        if (num === 5) {
+          heartAlpha = 0;
+          setTimeout(buildHeartPoints, 80);
+        } else {
+          textParticles.length = 0;
+        }
+
+        pauseToggleBtn.classList.toggle('hidden', !movieMode || num === 1 || num === 5);
+
+        if (num === 2) startFireworksScene();
+        if (num === 3) startMemoryScene();
+        if (num === 4) startLanternScene();
+      }
+
+      sceneDots.forEach(dot => {
+        dot.addEventListener('click', () => {
+          const target = Number(dot.dataset.scene);
+          if (!unlocked && target > 1) return;
+          movieMode = false;
+          pauseToggleBtn.classList.add('hidden');
+          goToScene(target);
+        });
+      });
+
+      pauseToggleBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseToggleBtn.textContent = paused ? '▶ Resume' : '⏸ Pause';
+        if (!paused && movieMode) {
+          if (currentScene === 2) schedule(() => goToScene(3), 1800);
+          if (currentScene === 3) scheduleNextMemory();
+        }
+      });
+
+      // ---------- SCENE 1: COUNTDOWN & UNLOCK ----------
+      function updateCountdown() {
+        const diff = TARGET_TIME - Date.now();
+        if (diff <= 0) {
+          document.getElementById('cdDays').textContent = '00';
+          document.getElementById('cdHours').textContent = '00';
+          document.getElementById('cdMins').textContent = '00';
+          document.getElementById('cdSecs').textContent = '00';
+          document.getElementById('portalSubtitle').textContent = 'Happy New Year 2027, my love ✨';
+          document.getElementById('portalNote').textContent = 'Midnight is here. Tap Play to watch the sky light up for you.';
+          unlockPortal(true);
+          return;
+        }
+        const days = Math.floor(diff / 86400000);
+        const hrs = Math.floor((diff % 86400000) / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        document.getElementById('cdDays').textContent = String(days).padStart(2, '0');
+        document.getElementById('cdHours').textContent = String(hrs).padStart(2, '0');
+        document.getElementById('cdMins').textContent = String(mins).padStart(2, '0');
+        document.getElementById('cdSecs').textContent = String(secs).padStart(2, '0');
+      }
+
+      function unlockPortal(silent = false) {
+        unlocked = true;
+        document.getElementById('portalActions').classList.remove('locked');
+        document.getElementById('unlockEarlyBtn').style.display = 'none';
+        sceneDots.forEach(d => d.disabled = false);
+        if (!silent) {
+          document.getElementById('portalSubtitle').textContent = 'Early premiere unlocked just for us ✨';
+          showToast('Secret code accepted! Tap Play whenever you are ready 💖', 3500);
+        }
+      }
+
+      setInterval(updateCountdown, 1000);
+      updateCountdown();
+
+      const unlockModal = document.getElementById('unlockModal');
+      document.getElementById('unlockEarlyBtn').addEventListener('click', () => {
+        unlockModal.classList.add('open');
+        document.getElementById('unlockError').textContent = '';
+        setTimeout(() => document.getElementById('unlockCode').focus(), 100);
+      });
+      document.getElementById('closeModalBtn').addEventListener('click', () => unlockModal.classList.remove('open'));
+      document.getElementById('unlockForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('unlockCode').value.trim().toUpperCase();
+        if (code === EARLY_CODE) {
+          unlockModal.classList.remove('open');
+          unlockPortal();
+        } else {
+          document.getElementById('unlockError').textContent = 'Not quite, my love! Hint: our special March date 💕';
+        }
+      });
+
+      function ensureUnlockedOrPrompt() {
+        if (!unlocked) {
+          unlockModal.classList.add('open');
+          return false;
+        }
+        return true;
+      }
+
+      document.getElementById('playMovieBtn').addEventListener('click', () => {
+        if (!ensureUnlockedOrPrompt()) return;
+        movieMode = true;
+        paused = false;
+        pauseToggleBtn.textContent = '⏸ Pause';
+        startSound();
+        goToScene(2);
+      });
+
+      document.getElementById('exploreBtn').addEventListener('click', () => {
+        if (!ensureUnlockedOrPrompt()) return;
+        movieMode = false;
+        startSound();
+        goToScene(2);
+      });
+
+      // ---------- SCENE 2: FIREWORKS TITLE SEQUENCE ----------
+      function startFireworksScene() {
+        fwSequencePhase = 0;
+        const fwSub = document.getElementById('fwSubtitle');
+        fwSub.textContent = 'Look up, my love... a brand new sky just lit up for us ✨';
+
+        spawnRocket(W * 0.5, H * 0.34, ['#ffe6b3', '#ff8fb1', '#ffffff']);
+        schedule(() => {
+          fwSequencePhase = 1;
+          morphFireworkText(['2027'], ['#ffe6b3', '#f5d08a', '#ffffff', '#ff9ab8']);
+        }, 750);
+
+        schedule(() => {
+          fwSequencePhase = 2;
+          fwSub.textContent = 'Every wish in 2027 begins with your name.';
+          const names = W < 540 ? ['Akshaya', '& Anand'] : ['Akshaya & Anand'];
+          morphFireworkText(names, ['#ffadc6', '#ffe6b3', '#ffffff', '#ff7aa2']);
+        }, 3800);
+
+        schedule(() => {
+          fwSequencePhase = 3;
+          fwSub.textContent = 'Hold my hand... stepping into our memories.';
+          textParticles.forEach(tp => {
+            tp.dispersing = true;
+            const ang = Math.atan2(tp.ty - H * 0.4, tp.tx - W * 0.5);
+            tp.vx = Math.cos(ang) * (2.5 + Math.random() * 4);
+            tp.vy = Math.sin(ang) * (2.5 + Math.random() * 4);
+          });
+          warpMode = true;
+          warpSpeed = 3.2;
+        }, 7200);
+
+        if (movieMode) {
+          schedule(() => goToScene(3), 8900);
+        }
+      }
+
+      document.getElementById('skipToMemoriesBtn').addEventListener('click', () => goToScene(3));
+
+      // ---------- SCENE 3: 3D MEMORY TUNNEL ----------
+      const memorySlots = Array.from(document.querySelectorAll('.memory-slot'));
+      const memoryCounter = document.getElementById('memoryCounter');
+      const memorySubtitle = document.getElementById('memorySubtitle');
+
+      function applyMemoryState(idx) {
+        currentMemory = Math.max(0, Math.min(memorySlots.length - 1, idx));
+        memorySlots.forEach((slot, i) => {
+          slot.classList.remove('state-current', 'state-past', 'state-future');
+          const card = slot.querySelector('.memory-card');
+          if (i !== currentMemory) card.classList.remove('flipped');
+          if (i === currentMemory) slot.classList.add('state-current');
+          else if (i < currentMemory) slot.classList.add('state-past');
+          else slot.classList.add('state-future');
+        });
+        memoryCounter.textContent = `Memory ${currentMemory + 1} of ${memorySlots.length}`;
+        memorySubtitle.textContent = MEMORY_SUBTITLES[currentMemory];
+        document.getElementById('prevMemBtn').style.visibility = currentMemory === 0 ? 'hidden' : 'visible';
+        document.getElementById('nextMemBtn').textContent = currentMemory === memorySlots.length - 1 ? 'Release Lanterns →' : 'Next →';
+        warpSpeed = 1.65;
+        setTimeout(() => { if (currentScene === 3) warpSpeed = 0.55; }, 520);
+      }
+
+      function scheduleNextMemory() {
+        if (!movieMode || paused || currentScene !== 3) return;
+        schedule(() => {
+          if (currentMemory < memorySlots.length - 1) {
+            applyMemoryState(currentMemory + 1);
+            scheduleNextMemory();
+          } else {
+            goToScene(4);
+          }
+        }, 4200);
+      }
+
+      function startMemoryScene() {
+        applyMemoryState(0);
+        if (movieMode) scheduleNextMemory();
+      }
+
+      // Tap card to flip 3D postcard & pause auto-play while reading
+      memorySlots.forEach(slot => {
+        const card = slot.querySelector('.memory-card');
+        card.addEventListener('click', () => {
+          const isFlipped = card.classList.toggle('flipped');
+          if (movieMode) {
+            if (isFlipped) {
+              paused = true;
+              pauseToggleBtn.textContent = '▶ Resume';
+            } else {
+              paused = false;
+              pauseToggleBtn.textContent = '⏸ Pause';
+              scheduleNextMemory();
+            }
+          }
+        });
+      });
+
+      document.getElementById('prevMemBtn').addEventListener('click', () => {
+        clearTimers();
+        applyMemoryState(currentMemory - 1);
+        if (movieMode && !paused) scheduleNextMemory();
+      });
+
+      document.getElementById('nextMemBtn').addEventListener('click', () => {
+        clearTimers();
+        if (currentMemory < memorySlots.length - 1) {
+          applyMemoryState(currentMemory + 1);
+          if (movieMode && !paused) scheduleNextMemory();
+        } else {
+          goToScene(4);
+        }
+      });
+
+      // Swipe support on phone
+      let touchStartX = 0;
+      const stageEl = document.getElementById('memoryStage');
+      stageEl.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+      stageEl.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) < 48) return;
+        clearTimers();
+        if (dx < 0) {
+          if (currentMemory < memorySlots.length - 1) applyMemoryState(currentMemory + 1);
+          else goToScene(4);
+        } else if (currentMemory > 0) {
+          applyMemoryState(currentMemory - 1);
+        }
+        if (movieMode && !paused) scheduleNextMemory();
+      }, { passive: true });
+
+      // ---------- SCENE 4: INTERACTIVE SKY LANTERNS ----------
+      const lanternBtns = Array.from(document.querySelectorAll('.lantern-btn'));
+      const lanternProgress = document.getElementById('lanternProgress');
+
+      function releaseLantern(btn) {
+        if (btn.classList.contains('released')) return;
+        const idx = Number(btn.dataset.idx);
+        const rect = btn.getBoundingClientRect();
+        btn.classList.add('released');
+        releasedCount++;
+        lanternProgress.textContent = `${releasedCount} of ${lanternBtns.length} promises launched${releasedCount === lanternBtns.length ? ' ✨' : ' • Tap another'}`;
+        launchRisingLantern(rect.left + rect.width / 2, '', btn.classList.contains('special'));
+        showToast(LANTERN_PROMISES[idx], 4400);
+
+        if (releasedCount === lanternBtns.length) {
+          schedule(() => {
+            showToast('All our promises are in the sky. Watch them form our heart... ❤️', 3600);
+          }, 2600);
+          if (movieMode) schedule(() => goToScene(5), 5200);
+        }
+      }
+
+      lanternBtns.forEach(btn => btn.addEventListener('click', () => releaseLantern(btn)));
+
+      function startLanternScene() {
+        releasedCount = 0;
+        lanternBtns.forEach(b => b.classList.remove('released'));
+        lanternProgress.textContent = `0 of ${lanternBtns.length} promises launched • Tap a lantern`;
+        // Gently keep it interactive — in movie mode, auto-guide slowly if untouched
+        if (movieMode) {
+          lanternBtns.forEach((btn, i) => {
+            schedule(() => {
+              if (!btn.classList.contains('released') && currentScene === 4) releaseLantern(btn);
+            }, 2600 + i * 3200);
+          });
+        }
+      }
+
+      document.getElementById('wishForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('wishInput');
+        const wish = input.value.trim();
+        if (!wish) return;
+        clearTimers();
+        input.value = '';
+        launchRisingLantern(W * (0.28 + Math.random() * 0.44), wish.slice(0, 26), true);
+        showToast(`Your wish "${wish}" is floating into 2027 ✨`, 4500);
+      });
+
+      document.getElementById('toFinaleBtn').addEventListener('click', () => goToScene(5));
+
+      // ---------- SCENE 5: VOICE NOTE & REPLAY ----------
+      const voiceBtn = document.getElementById('voiceBtn');
+      const voiceStatus = document.getElementById('voiceStatus');
+
+      voiceNote.addEventListener('ended', () => {
+        voiceBtn.textContent = '🎙️ Play My New Year Message';
+        if (soundOn) bgMusic.volume = 0.55;
+      });
+
+      voiceBtn.addEventListener('click', () => {
+        if (!voiceNote.paused) {
+          voiceNote.pause();
+          voiceBtn.textContent = '🎙️ Play My New Year Message';
+          if (soundOn) bgMusic.volume = 0.55;
+          return;
+        }
+        voiceStatus.textContent = '';
+        if (soundOn) bgMusic.volume = 0.14;
+        voiceNote.play().then(() => {
+          voiceBtn.textContent = '⏸ Pause Message';
+        }).catch(() => {
+          if (soundOn) bgMusic.volume = 0.55;
+          voiceStatus.textContent = 'Happy New Year 2027, Akshaya! (Drop "newyear-voice.mp3" in this folder to hear Anand\'s real voice note here.)';
+        });
+      });
+
+      document.getElementById('replayBtn').addEventListener('click', () => {
+        voiceNote.pause();
+        voiceNote.currentTime = 0;
+        voiceBtn.textContent = '🎙️ Play My New Year Message';
+        voiceStatus.textContent = '';
+        movieMode = true;
+        paused = false;
+        pauseToggleBtn.textContent = '⏸ Pause';
+        goToScene(2);
+      });
+
+      // ---------- BOOT ----------
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      initStars();
+      requestAnimationFrame(renderCanvas);
+    })();
+  </script>
+</body>
+</html>
